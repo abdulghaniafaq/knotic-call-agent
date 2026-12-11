@@ -1,0 +1,10 @@
+Subject: Cancelled: {organizer_first} x {company}, {when}
+
+Hi {first_name},
+
+The call planned for {when} has been cancelled. If you'd like to find another time, just reply to this email.
+
+Best,
+{signature}
+
+{optout}

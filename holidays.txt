@@ -1,0 +1,5 @@
+# No calls on these dates (YYYY-MM-DD). Add Diwali, Holi, Eid and other dates you want off.
+2026-12-25  # Christmas
+2027-01-26  # Republic Day
+2027-08-15  # Independence Day
+2027-10-02  # Gandhi Jayanti

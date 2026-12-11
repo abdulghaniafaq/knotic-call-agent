@@ -1,0 +1,8 @@
+.env
+*.tmp
+data/*.db*
+data/*.lock
+reports/
+demo/output/
+__pycache__/
+.pytest_cache/

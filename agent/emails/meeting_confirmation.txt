@@ -1,0 +1,16 @@
+Subject: Confirmed: {organizer_first} x {company}, {when}
+
+Hi {first_name},
+
+Thanks for your time on the call today. Our conversation is confirmed for {when}.
+
+Join here: {meeting_link}
+
+We'll keep it to {meeting_minutes} minutes and focus on {topic}. A calendar invite is attached; accept it to add it to your calendar.
+
+If the time no longer works, just reply to this email and we'll find another slot.
+
+Best,
+{signature}
+
+{optout}

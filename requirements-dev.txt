@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8.0
+# only for demo/run_demo_call.py (also needs ffmpeg and Chrome)
+numpy>=1.24
+scipy>=1.10
+playwright>=1.40

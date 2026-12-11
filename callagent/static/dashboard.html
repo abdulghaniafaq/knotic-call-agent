@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KNOTiC Labs · AI Call Agent</title>
+<style>
+  :root{
+    --ink:#14213d; --ink2:#4a5568; --mute:#8a94a6; --line:#e6e9ef; --bg:#f5f6f9; --card:#fff;
+    --navy:#1f3a5f; --teal:#0f9d8a; --amber:#c97a00; --red:#c43d3d; --violet:#5b4fc4; --sky:#2b7bd6;
+    --ai:#eef3fb; --you:#f1f7ef;
+    --r:12px; --sh:0 1px 2px rgba(20,33,61,.06),0 4px 16px rgba(20,33,61,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 24px}
+  header .brand{font-weight:700;letter-spacing:.2px;font-size:16px}
+  header .brand span{opacity:.65;font-weight:500}
+  header .sp{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+  .pill.run{background:#d9f5ef;color:#0b6e61}.pill.pause{background:#ffe9c7;color:#8a5300}
+  .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .dot.blink{animation:blink 1.2s infinite}@keyframes blink{50%{opacity:.25}}
+  header button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer}
+  header button:hover{background:rgba(255,255,255,.2)}
+  header .clock{font-size:12px;opacity:.75}
+  main{max-width:1440px;margin:0 auto;padding:20px 24px 60px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px}
+  .kpi .v{font-size:26px;font-weight:700;letter-spacing:-.5px}
+  .kpi .l{color:var(--ink2);font-size:12px}
+  .kpi .s{color:var(--mute);font-size:11px;margin-top:2px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
+  .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px;margin-bottom:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 .n{background:var(--bg);color:var(--ink);border-radius:999px;padding:1px 8px;font-size:11px}
+  .empty{color:var(--mute);padding:18px 0;text-align:center}
+  /* live calls */
+  .live{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+  .live .top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fafbfd;border-bottom:1px solid var(--line)}
+  .live .who{font-weight:700}.live .co{color:var(--ink2)}
+  .live .st{margin-left:auto;font-size:12px;font-weight:700;color:var(--teal);display:flex;align-items:center;gap:6px}
+  .live .st.ring{color:var(--amber)}
+  .live .timer{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+  .chip{font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#eef0ff;color:var(--violet)}
+  .tx{max-height:340px;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .b{max-width:82%;padding:8px 12px;border-radius:12px;white-space:pre-wrap}
+  .b.ai{background:var(--ai);align-self:flex-start;border-top-left-radius:4px}
+  .b.prospect{background:var(--you);align-self:flex-end;border-top-right-radius:4px}
+  .b .r{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin-bottom:2px}
+  .b.partial{opacity:.6;font-style:italic}
+  /* tables & lists */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr.click{cursor:pointer}tr.click:hover td{background:#f8f9fc}
+  .o{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .o.meeting_booked,.o.transferred{background:#dcf5e9;color:#0b6e47}
+  .o.interested_send_info,.o.callback_requested{background:#e6f0ff;color:#1f5fb3}
+  .o.not_interested,.o.not_right_person{background:#f0f1f4;color:#4a5568}
+  .o.do_not_call,.o.failed{background:#fde8e8;color:var(--red)}
+  .o.no_answer,.o.busy,.o.voicemail{background:#fff4e0;color:#8a5300}
+  .o.other{background:#f3e8ff;color:#6b3fb3}.o.live{background:#d9f5ef;color:#0b6e61}
+  .g{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-weight:800;font-size:12px}
+  .g.A{background:#0f9d8a;color:#fff}.g.B{background:#9fdccf;color:#0b4d44}.g.C{background:#e9edf2;color:#4a5568}.g.D{background:#f6f7f9;color:#8a94a6}
+  .sub{color:var(--mute);font-size:12px}
+  .ilist{list-style:none;margin:0;padding:0}
+  .ilist li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .ilist li:last-child{border-bottom:0}
+  .ilist .t{font-weight:700;min-width:118px;font-size:12px;color:var(--navy)}
+  .bars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:150px;margin-top:8px}
+  .bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+  .bar .stack{width:70%;display:flex;flex-direction:column-reverse;border-radius:5px;overflow:hidden;background:#eef1f6}
+  .bar .x{font-size:11px;color:var(--mute)}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .funnel .row{display:flex;align-items:center;gap:10px;margin:7px 0}
+  .funnel .lab{width:150px;font-size:12px;color:var(--ink2)}
+  .funnel .track{flex:1;background:#eef1f6;border-radius:6px;height:22px;overflow:hidden}
+  .funnel .fill{height:100%;background:var(--navy);border-radius:6px;display:flex;align-items:center;padding-left:8px;color:#fff;font-size:12px;font-weight:700;min-width:28px}
+  .filters{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  input,select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;background:#fff}
+  input[type=search]{flex:1;min-width:200px}
+  .pipe{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .pipe .p{background:var(--bg);border-radius:8px;padding:6px 10px;font-size:12px}
+  .pipe .p b{font-size:15px;margin-right:4px}
+  /* drawer */
+  .ov{position:fixed;inset:0;background:rgba(20,33,61,.35);display:none;z-index:10}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;z-index:11;transform:translateX(100%);transition:transform .2s;box-shadow:-8px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column}
+  .drawer.open{transform:none}.ov.open{display:block}
+  .drawer .hd{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:10px}
+  .drawer .hd h3{margin:0;font-size:18px}
+  .drawer .bd{padding:16px 20px;overflow:auto;flex:1}
+  .drawer .x{margin-left:auto;border:0;background:var(--bg);border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:700}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:10px 0 16px}
+  .kv div:nth-child(odd){color:var(--mute);font-size:12px}
+  .sec{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2);margin:16px 0 6px;font-weight:700}
+  audio{width:100%;margin:6px 0}
+  .warn{background:#fff4e0;color:#8a5300;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+  @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
+  @media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}main{padding:12px}header{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">KNOTiC Labs <span>· AI Call Agent</span></div>
+  <span id="runpill" class="pill run"><span class="dot"></span><span id="runtxt">Running</span></span>
+  <div class="sp"></div>
+  <span class="clock" id="clock"></span>
+  <button id="pausebtn" type="button">Pause calling</button>
+</header>
+<main>
+  <div id="pausedwarn" class="warn" style="display:none"></div>
+  <section class="kpis" id="kpis"></section>
+  <div class="grid">
+    <div>
+      <section class="card"><h2>Live now <span class="n" id="livecount">0</span></h2><div id="live"></div></section>
+      <section class="card"><h2>Today's calls</h2><div id="feed"></div></section>
+      <section class="card">
+        <h2>All prospects <span class="n" id="leadcount">0</span></h2>
+        <div class="pipe" id="pipe"></div>
+        <div class="filters">
+          <input type="search" id="q" placeholder="Search name, company, phone, email…">
+          <select id="fstatus"><option value="">All statuses</option></select>
+          <select id="fgrade"><option value="">All grades</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+        </div>
+        <div id="leads"></div>
+      </section>
+    </div>
+    <div>
+      <section class="card"><h2>Hot leads (grade A, 14 days)</h2><div id="hot"></div></section>
+      <section class="card"><h2>Upcoming meetings</h2><div id="meetings"></div></section>
+      <section class="card"><h2>Scheduled callbacks</h2><div id="callbacks"></div></section>
+      <section class="card"><h2>Your action items</h2><div id="actions"></div></section>
+      <section class="card"><h2>Last 7 days</h2><div id="funnel" class="funnel"></div><div class="bars" id="bars"></div>
+        <div class="legend"><span><i style="background:#c9d3e3"></i>Calls placed</span><span><i style="background:#2b7bd6"></i>Answered</span><span><i style="background:#0f9d8a"></i>Meetings</span></div></section>
+    </div>
+  </div>
+</main>
+<div class="ov" id="ov"></div>
+<aside class="drawer" id="drawer"><div class="hd"><div><h3 id="dname"></h3><div class="sub" id="dsub"></div></div><button class="x" id="dclose" type="button">Close</button></div><div class="bd" id="dbody"></div></aside>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids){ const e=document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})) { if(v==null) continue;
+    if(k==="class") e.className=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else e.setAttribute(k,v); }
+  for (const k of kids.flat()) { if(k==null||k===false) continue; e.append(k instanceof Node?k:document.createTextNode(String(k))); }
+  return e; }
+function fill(el, ...kids){ el.replaceChildren(...kids.flat().filter(k=>k!=null)); }
+async function api(path, opts){ const r = await fetch(path, Object.assign({credentials:"same-origin", headers:{"X-Requested-With":"dashboard","Content-Type":"application/json"}}, opts||{}));
+  if(!r.ok) throw new Error(path+" "+r.status); return r.json(); }
+const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+const dur = s => s==null ? "" : mmss(s);
+const grade = g => g ? h("span",{class:"g "+g, title:"Lead grade"}, g) : "";
+const outcome = (o,l) => h("span",{class:"o "+(o||"live")}, l||"In progress");
+const TOOL = {check_availability:"Checking calendar", book_meeting:"Meeting booked", schedule_callback:"Callback set",
+  send_info:"Info email sent", mark_do_not_call:"Do-not-call", transferCall:"Transferring"};
+const empty = t => h("div",{class:"empty"}, t);
+let paused = "";
+
+async function loadLive(){
+  const d = await api("/api/dashboard/live");
+  $("#clock").textContent = "Updated " + d.server_time;
+  setPaused(d.paused);
+  $("#livecount").textContent = d.calls.length;
+  const box = $("#live");
+  if(!d.calls.length){ fill(box, empty(paused ? "Calling is paused." : "No call in progress. The next call starts at the next scheduled run.")); return; }
+  const keepScroll = {};
+  box.querySelectorAll(".tx").forEach(t => keepScroll[t.dataset.id] = (t.scrollHeight - t.scrollTop - t.clientHeight) < 40);
+  fill(box, d.calls.map(c => {
+    const talking = c.status === "in-progress" || c.lines.length;
+    const tx = h("div",{class:"tx","data-id":c.call_id},
+      c.lines.map(l => h("div",{class:"b "+l.role}, h("span",{class:"r"}, l.role==="ai"?"AI agent":c.name.split(" ")[0]), l.text)),
+      c.partial ? h("div",{class:"b partial "+c.partial.role}, h("span",{class:"r"}, c.partial.role==="ai"?"AI agent":c.name.split(" ")[0]), c.partial.text+" …") : null);
+    if(!c.lines.length && !c.partial) tx.append(h("div",{class:"sub"}, "Waiting for them to pick up…"));
+    return h("div",{class:"live"},
+      h("div",{class:"top"}, h("div",{}, h("div",{class:"who"}, c.name), h("div",{class:"co sub"}, [c.title, c.company].filter(Boolean).join(" · ") + " · " + c.phone)),
+        h("div",{class:"st"+(talking?"":" ring")}, h("span",{class:"dot blink"}), talking?"In conversation":"Ringing", " ", h("span",{class:"timer"}, mmss(c.seconds)))),
+      c.tools.length ? h("div",{class:"chips"}, c.tools.map(t => h("span",{class:"chip"}, TOOL[t]||t))) : null, tx);
+  }));
+  box.querySelectorAll(".tx").forEach(t => { if(keepScroll[t.dataset.id] !== false) t.scrollTop = t.scrollHeight; });
+}
+
+function setPaused(p){
+  paused = p || "";
+  $("#runpill").className = "pill " + (paused ? "pause" : "run");
+  $("#runtxt").textContent = paused ? "Paused" : "Running";
+  $("#pausebtn").textContent = paused ? "Resume calling" : "Pause calling";
+  const w = $("#pausedwarn"); w.style.display = paused ? "block" : "none"; w.textContent = paused ? "Calling is paused: " + paused : "";
+}
+
+async function loadSummary(){
+  const d = await api("/api/dashboard/summary");
+  const t = d.today, w = d.week;
+  const k = (v,l,s) => h("div",{class:"kpi"}, h("div",{class:"v"}, v), h("div",{class:"l"}, l), s?h("div",{class:"s"}, s):null);
+  fill($("#kpis"),
+    k(t.dials, "Calls today", `${t.inbound} incoming`),
+    k(t.connected, "Answered today", t.reported ? `${t.connect_rate}% answer rate` : "—"),
+    k(t.meetings, "Meetings booked today", `${w.meetings} this week`),
+    k(w.grade_A, "Hot leads this week", `${w.grade_B} grade B`),
+    k(w.meeting_rate + "%", "Meetings per answered call", "last 7 days"),
+    k("$" + (t.cost||0).toFixed(2), "Call cost today", w.cost_per_meeting!=null ? `$${w.cost_per_meeting} per meeting (7d)` : "No meetings yet"));
+  // pipeline
+  const order = ["new","in_progress","retry","callback","done","review","inbound","exhausted","dnc","error"];
+  const label = {new:"New",in_progress:"On a call",retry:"To retry",callback:"Callback",done:"Done",review:"Review",inbound:"Called us",exhausted:"No answer x3",dnc:"Do not call",error:"Error"};
+  fill($("#pipe"), order.filter(s => d.pipeline[s]).map(s => h("div",{class:"p"}, h("b",{}, d.pipeline[s]), label[s]||s)));
+  const sel = $("#fstatus"); if(sel.options.length === 1) order.forEach(s => sel.append(h("option",{value:s}, label[s]||s)));
+  const list = (rows, f, none) => rows.length ? h("ul",{class:"ilist"}, rows.map(f)) : empty(none);
+  fill($("#meetings"), list(d.meetings, m => h("li",{}, h("span",{class:"t"}, m.time), h("div",{}, h("div",{}, m.name), h("div",{class:"sub"}, [m.company, m.email].filter(Boolean).join(" · ")))), "No meetings booked yet."));
+  fill($("#callbacks"), list(d.callbacks, c => h("li",{}, h("span",{class:"t"}, c.time), h("div",{}, h("div",{}, c.name), h("div",{class:"sub"}, c.company || c.phone))), "No callbacks scheduled."));
+  fill($("#actions"), list(d.actions, a => h("li",{class:"click", onclick:()=>openCall(a.call_id)}, h("span",{class:"t"}, a.action), h("div",{}, h("div",{}, a.name, " ", grade(a.grade)), h("div",{class:"sub"}, a.next_step || a.agent_issues || a.summary.slice(0,90)))), "Nothing waiting on you."));
+  fill($("#hot"), list(d.hot, c => h("li",{class:"click", onclick:()=>openCall(c.call_id)}, h("span",{class:"t"}, c.score + "/100"), h("div",{}, h("div",{}, c.name, " ", h("span",{class:"sub"}, c.company)), h("div",{class:"sub"}, c.outcome_label + (c.meeting_time ? " · " + c.meeting_time : "")))), "No grade A leads yet."));
+  // funnel + bars
+  const max = Math.max(1, w.dials);
+  const fr = (l,v) => h("div",{class:"row"}, h("div",{class:"lab"}, l), h("div",{class:"track"}, h("div",{class:"fill", style:`width:${Math.max(4, 100*v/max)}%`}, v)));
+  fill($("#funnel"), fr("Calls placed", w.dials), fr("Answered", w.connected), fr("Conversations 30s+", w.conversations), fr("Meetings booked", w.meetings));
+  const top = Math.max(1, ...d.days.map(x => x.dials));
+  fill($("#bars"), d.days.map(x => h("div",{class:"bar", title:`${x.day}: ${x.dials} calls, ${x.connected} answered, ${x.meetings} meetings`},
+    h("div",{class:"stack", style:`height:${Math.max(3, 100*x.dials/top)}%`},
+      h("div",{style:`flex:${x.meetings};background:#0f9d8a`}), h("div",{style:`flex:${Math.max(0,x.connected-x.meetings)};background:#2b7bd6`}), h("div",{style:`flex:${Math.max(0,x.dials-x.connected)};background:#c9d3e3`})),
+    h("div",{class:"x"}, x.day))));
+}
+
+async function loadFeed(){
+  const d = await api("/api/dashboard/calls?limit=40");
+  const today = new Date().toDateString();
+  const rows = d.calls;
+  fill($("#feed"), rows.length ? h("table",{}, h("thead",{}, h("tr",{}, ["Time","Prospect","Outcome","Grade","Length","Summary"].map(x => h("th",{}, x)))),
+    h("tbody",{}, rows.map(c => h("tr",{class:"click", onclick:()=>openCall(c.call_id)},
+      h("td",{class:"sub"}, c.time, c.direction==="inbound" ? h("div",{}, "incoming") : null),
+      h("td",{}, h("div",{}, c.name), h("div",{class:"sub"}, c.company)),
+      h("td",{}, outcome(c.outcome, c.outcome_label)), h("td",{}, grade(c.grade)), h("td",{class:"sub"}, dur(c.duration_s)),
+      h("td",{class:"sub"}, (c.summary||"").slice(0,140)))))) : empty("No calls yet."));
+}
+
+let leadTimer;
+async function loadLeads(){
+  const p = new URLSearchParams({q:$("#q").value, status:$("#fstatus").value, grade:$("#fgrade").value});
+  const d = await api("/api/dashboard/leads?" + p);
+  $("#leadcount").textContent = d.leads.length;
+  fill($("#leads"), d.leads.length ? h("table",{}, h("thead",{}, h("tr",{}, ["Prospect","Status","Grade","Last result","Calls","Next"].map(x => h("th",{}, x)))),
+    h("tbody",{}, d.leads.map(l => h("tr",{},
+      h("td",{}, h("div",{}, l.name), h("div",{class:"sub"}, [l.title, l.company].filter(Boolean).join(" · ")), h("div",{class:"sub"}, l.phone + (l.email ? " · " + l.email : ""))),
+      h("td",{}, h("div",{}, l.status), h("div",{class:"sub"}, l.note)),
+      h("td",{}, grade(l.grade), l.score!=null ? h("span",{class:"sub"}, " " + l.score) : ""),
+      h("td",{}, h("div",{}, l.last_outcome), h("div",{class:"sub"}, l.last_call)),
+      h("td",{class:"sub"}, l.attempts), h("td",{class:"sub"}, l.next))))) : empty("No prospects match."));
+}
+
+async function openCall(id){
+  const c = await api("/api/dashboard/call/" + encodeURIComponent(id));
+  $("#dname").textContent = c.name; $("#dsub").textContent = [c.title, c.company, c.phone, c.time].filter(Boolean).join(" · ");
+  const kv = (pairs) => h("div",{class:"kv"}, pairs.filter(p => p[1]).flatMap(p => [h("div",{}, p[0]), h("div",{}, p[1])]));
+  const lines = c.lines.length ? c.lines : (c.transcript||"").split("\n").filter(Boolean).map(t => { const m = t.match(/^\s*(AI|Assistant|Bot|User|Customer)\s*:\s*(.*)$/i);
+    return m ? {role: /user|customer/i.test(m[1]) ? "prospect" : "ai", text: m[2]} : {role:"ai", text:t}; });
+  fill($("#dbody"),
+    h("div",{}, outcome(c.outcome, c.outcome_label), " ", grade(c.grade), c.score!=null ? h("span",{class:"sub"}, ` ${c.score}/100`) : ""),
+    c.recording_url ? [h("div",{class:"sec"}, "Recording"), h("audio",{controls:"", preload:"none", src:c.recording_url})] : null,
+    h("div",{class:"sec"}, "Summary"), h("div",{}, c.summary || "No summary yet."),
+    kv([["Next step", c.next_step], ["Meeting", c.meeting_time + (c.meeting_status && c.meeting_status!=="booked" ? ` (${c.meeting_status})` : "")], ["Callback", c.callback_time],
+        ["Interest", c.interest], ["Decision maker", c.decision_maker], ["Timeline", c.timeline], ["Budget", c.budget],
+        ["Pain points", c.pain_points], ["Tools they use", c.current_tools], ["Objections", c.objections], ["Referred to", c.referral],
+        ["AI mistakes", c.agent_issues], ["Email", c.email], ["Actions during call", c.tools.map(t => TOOL[t]||t).join(", ")],
+        ["Length", dur(c.duration_s)], ["Ended because", c.ended_reason], ["Cost", c.cost!=null ? "$" + c.cost.toFixed(2) : ""]]),
+    h("div",{class:"sec"}, "Transcript"),
+    lines.length ? h("div",{class:"tx", style:"max-height:none;padding:0"}, lines.map(l => h("div",{class:"b "+l.role}, h("span",{class:"r"}, l.role==="ai"?"AI agent":c.name.split(" ")[0]), l.text))) : empty("No transcript."));
+  $("#drawer").classList.add("open"); $("#ov").classList.add("open");
+}
+function closeDrawer(){ $("#drawer").classList.remove("open"); $("#ov").classList.remove("open"); }
+$("#dclose").addEventListener("click", closeDrawer); $("#ov").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeDrawer(); });
+$("#pausebtn").addEventListener("click", async () => {
+  if(paused){ await api("/api/dashboard/resume", {method:"POST", body:"{}"}); }
+  else { const r = prompt("Pause all calling? Optional reason:", "paused from dashboard"); if(r===null) return; await api("/api/dashboard/pause", {method:"POST", body:JSON.stringify({reason:r})}); }
+  tickLive(); tickSlow();
+});
+$("#q").addEventListener("input", () => { clearTimeout(leadTimer); leadTimer = setTimeout(loadLeads, 250); });
+$("#fstatus").addEventListener("change", loadLeads); $("#fgrade").addEventListener("change", loadLeads);
+
+const safe = f => f().catch(e => { $("#clock").textContent = "Connection problem, retrying…"; console.warn(e); });
+let liveCount = -1;
+function tickLive(){ return safe(async () => { await loadLive(); const n = $("#livecount").textContent; if(n !== liveCount){ liveCount = n; loadFeed(); loadSummary(); } }); }
+function tickSlow(){ return safe(async () => { await Promise.all([loadSummary(), loadFeed(), loadLeads()]); }); }
+tickSlow(); tickLive();
+setInterval(tickLive, 1500); setInterval(tickSlow, 10000);
+</script>
+</body>
+</html>

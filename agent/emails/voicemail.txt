@@ -1,0 +1,14 @@
+Subject: Sorry I missed you, {first_name}
+
+Hi {first_name},
+
+My AI assistant tried to reach you today on my behalf. Sorry we missed each other.
+
+KNOTiC Labs builds AI agents and automations that answer every lead quickly, follow up consistently and take repetitive work off your team. I'd value {meeting_minutes} minutes to see whether this could help {company}.
+
+Would a quick call this week or next work? Just reply with a time that suits you.
+
+Best,
+{signature}
+
+{optout}

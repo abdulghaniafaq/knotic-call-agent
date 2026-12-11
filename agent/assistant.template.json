@@ -1,0 +1,295 @@
+{
+  "name": "KNOTiC Labs Outreach Agent",
+  "firstMessage": {
+    "warm": "{{opening_line}}",
+    "cold": "{{opening_line}}",
+    "inbound_known": "Hi {{greeting_name}}, thanks for calling back. This is [[agent_name]], an AI assistant for [[organizer_name]] at KNOTiC Labs, and this call is recorded for quality. How can I help?",
+    "inbound_unknown": "Hello, thanks for calling KNOTiC Labs. This is [[agent_name]], an AI assistant, and this call is recorded for quality. May I know who I'm speaking with?"
+  },
+  "voicemailMessage": "Hi {{greeting_name}}, this is [[agent_name]], an AI assistant calling on behalf of [[organizer_name]] from KNOTiC Labs. Sorry I missed you. [[organizer_first]] will follow up by email. Thank you.",
+  "endCallMessage": "Thank you for your time. Have a good day.",
+  "maxDurationSeconds": 300,
+  "silenceTimeoutSeconds": 20,
+  "model": {
+    "provider": "openai",
+    "model": "[[llm_model]]",
+    "temperature": 0.4,
+    "messages": [
+      {
+        "role": "system",
+        "content": "[[system_prompt]]"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "check_availability",
+          "description": "Get free times for a meeting with the KNOTiC founder. Call before offering any time.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "description": "Optional date YYYY-MM-DD if they asked for a specific day."
+              },
+              "part_of_day": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "morning",
+                  "afternoon"
+                ],
+                "description": "Optional preference."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "book_meeting",
+          "description": "Book a meeting at a slot returned by check_availability, after the prospect picks it.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "slot_id": {
+                "type": "string",
+                "description": "The slot id exactly as returned by check_availability."
+              },
+              "email": {
+                "type": "string",
+                "description": "Email for the calendar invite. Empty if the email on file is fine."
+              },
+              "notes": {
+                "type": "string",
+                "description": "One line on what they want to discuss."
+              }
+            },
+            "required": [
+              "slot_id"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "schedule_callback",
+          "description": "Schedule a call back at the time the prospect asked for.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "local_time": {
+                "type": "string",
+                "description": "Their local date and time, format YYYY-MM-DDTHH:MM."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Short note, e.g. 'in a meeting now'."
+              }
+            },
+            "required": [
+              "local_time"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "send_info",
+          "description": "Record that the prospect wants information sent by email before deciding on a call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "description": "Email address to send the information to. Empty if the email on file is fine."
+              },
+              "topic": {
+                "type": "string",
+                "description": "What they want to know about."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "mark_do_not_call",
+          "description": "Immediately add this number to the do-not-call list. Use whenever the person asks not to be called again or to remove their number.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "description": "Short reason in their words."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      {
+        "type": "endCall"
+      }
+    ],
+    "tools_transfer": {
+      "type": "transferCall",
+      "destinations": [
+        {
+          "type": "number",
+          "number": "[[transfer_number]]",
+          "message": "Connecting you to [[organizer_first]] now. Please hold for a moment.",
+          "description": "Transfer to the KNOTiC founder when the prospect wants to talk now."
+        }
+      ]
+    }
+  },
+  "voice": {
+    "provider": "[[voice_provider]]",
+    "voiceId": "[[voice_id]]"
+  },
+  "transcriber": {
+    "provider": "deepgram",
+    "model": "nova-2",
+    "language": "[[transcriber_language]]"
+  },
+  "artifactPlan": {
+    "recordingEnabled": true
+  },
+  "analysisPlan": {
+    "summaryPlan": {
+      "enabled": true
+    },
+    "structuredDataPlan": {
+      "enabled": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "meeting_booked",
+              "transferred",
+              "interested_send_info",
+              "callback_requested",
+              "not_interested",
+              "not_right_person",
+              "do_not_call",
+              "other"
+            ],
+            "description": "Overall result of the conversation."
+          },
+          "interest_level": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "warm",
+              "cold",
+              "none"
+            ]
+          },
+          "pain_points": {
+            "type": "string",
+            "description": "What the prospect said is manual, slow or painful today."
+          },
+          "next_step": {
+            "type": "string",
+            "description": "The single next action for Abdul."
+          },
+          "meeting_time": {
+            "type": "string",
+            "description": "Agreed meeting day/time, if any."
+          },
+          "callback_time": {
+            "type": "string",
+            "description": "When they asked to be called back, if any."
+          },
+          "referral": {
+            "type": "string",
+            "description": "Name and role of the right person, if they referred us."
+          },
+          "objections": {
+            "type": "string",
+            "description": "Objections raised, if any."
+          },
+          "decision_maker": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "description": "Is the person a decision maker for buying this?"
+          },
+          "timeline": {
+            "type": "string",
+            "enum": [
+              "now",
+              "1-3 months",
+              "3-6 months",
+              "later",
+              "unknown"
+            ],
+            "description": "How soon they want to act."
+          },
+          "budget": {
+            "type": "string",
+            "enum": [
+              "has budget",
+              "exploring",
+              "no budget",
+              "unknown"
+            ]
+          },
+          "current_tools": {
+            "type": "string",
+            "description": "CRM or tools they mentioned using."
+          },
+          "agent_issues": {
+            "type": "string",
+            "description": "Anything the AI assistant did wrong: mishearing, repeating itself, talking over the person, wrong facts, breaking a rule. Empty if none."
+          },
+          "caller_name": {
+            "type": "string",
+            "description": "Caller's name if we did not know it before the call."
+          },
+          "caller_company": {
+            "type": "string",
+            "description": "Caller's company if we did not know it before the call."
+          },
+          "caller_email": {
+            "type": "string",
+            "description": "Caller's email if they gave it."
+          }
+        },
+        "required": [
+          "outcome",
+          "interest_level",
+          "next_step"
+        ]
+      }
+    }
+  },
+  "serverMessages": [
+    "end-of-call-report",
+    "tool-calls",
+    "status-update",
+    "transcript"
+  ],
+  "server": {
+    "url": "[[webhook_url]]",
+    "timeoutSeconds": 20,
+    "backoffPlan": {
+      "type": "exponential",
+      "maxRetries": 3,
+      "baseDelaySeconds": 1
+    }
+  }
+}

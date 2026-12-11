@@ -1,0 +1,16 @@
+Subject: KNOTiC Labs: the details you asked for
+
+Hi {first_name},
+
+Thanks for speaking with our assistant today. As promised, here is a short overview{topic_phrase}.
+
+{services}
+
+Website: https://knotic.co
+
+If a {meeting_minutes}-minute call would help, reply with a time that suits you and I'll send an invite.
+
+Best,
+{signature}
+
+{optout}
